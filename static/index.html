@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photochemical Smog Simulator — AI-Lab × ChemiClub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e8e8e8;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Main Visualization Area */
+        .main-view {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #sky-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            width: 340px;
+            background: rgba(30, 30, 50, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            overflow-y: auto;
+            max-height: 100vh;
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel-header h1 {
+            font-size: 1.4em;
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .panel-header p {
+            font-size: 0.85em;
+            color: #aaa;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(40, 40, 60, 0.5);
+            border-radius: 8px;
+        }
+
+        .section-title {
+            font-size: 0.95em;
+            color: #ffd700;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .slider-group {
+            margin-bottom: 12px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85em;
+            margin-bottom: 5px;
+            color: #ccc;
+        }
+
+        .slider-value {
+            color: #ffd700;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #ffd700;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e8e8e8;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 68, 68, 0.3);
+        }
+
+        /* Stats Display */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: rgba(50, 50, 70, 0.5);
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75em;
+            color: #aaa;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #ffd700;
+        }
+
+        .stat-unit {
+            font-size: 0.7em;
+            color: #888;
+        }
+
+        /* Chart */
+        .chart-container {
+            background: rgba(40, 40, 60, 0.5);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .chart-title {
+            font-size: 0.9em;
+            color: #ffd700;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        #history-chart {
+            width: 100%;
+            height: 150px;
+            background: rgba(20, 20, 30, 0.5);
+            border-radius: 4px;
+        }
+
+        /* Time Display */
+        .time-display {
+            text-align: center;
+            padding: 15px;
+            background: rgba(50, 50, 70, 0.5);
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .time-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #ffd700;
+        }
+
+        .time-label {
+            font-size: 0.85em;
+            color: #aaa;
+        }
+
+        /* Smog Index */
+        .smog-index {
+            text-align: center;
+            padding: 15px;
+            background: rgba(50, 50, 70, 0.5);
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .smog-bar {
+            height: 20px;
+            background: linear-gradient(90deg, #4caf50, #ffeb3b, #ff9800, #f44336);
+            border-radius: 10px;
+            margin: 10px 0;
+            position: relative;
+        }
+
+        .smog-indicator {
+            position: absolute;
+            width: 4px;
+            height: 28px;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 2px;
+            top: -4px;
+            transition: left 0.3s;
+        }
+
+        .smog-label {
+            font-size: 0.85em;
+            color: #aaa;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .control-panel {
+                width: 100%;
+                max-height: none;
+                border-left: none;
+                border-top: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            .main-view {
+                height: 60vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Main Visualization -->
+        <div class="main-view">
+            <canvas id="sky-canvas"></canvas>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <div class="panel-header">
+                <h1>🏭 Photochemical Smog</h1>
+                <p>AI-Lab × ChemiClub | "Chem is Life"</p>
+            </div>
+
+            <!-- Time Display -->
+            <div class="time-display">
+                <div class="time-value" id="time-display">07:12</div>
+                <div class="time-label">Time of Day</div>
+            </div>
+
+            <!-- Smog Index -->
+            <div class="smog-index">
+                <div class="smog-label">Air Quality Index</div>
+                <div class="smog-bar">
+                    <div class="smog-indicator" id="smog-indicator" style="left: 20%"></div>
+                </div>
+                <div class="smog-label" id="smog-text">Good</div>
+            </div>
+
+            <!-- Real-time Stats -->
+            <div class="section">
+                <div class="section-title">📊 Pollutant Levels</div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">O₃ (Ozone)</div>
+                        <div class="stat-value" id="o3-value">0<span class="stat-unit"> ppb</span></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">NO₂</div>
+                        <div class="stat-value" id="no2-value">0<span class="stat-unit"> ppb</span></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">NO</div>
+                        <div class="stat-value" id="no-value">0<span class="stat-unit"> ppb</span></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">VOCs</div>
+                        <div class="stat-value" id="voc-value">0<span class="stat-unit"> ppb</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="section">
+                <div class="section-title">🎛️ Environmental Controls</div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>☀️ Solar Flux</span>
+                        <span class="slider-value" id="solar-value">1.0</span>
+                    </div>
+                    <input type="range" id="solar-slider" min="0.2" max="1.5" step="0.05" value="1.0">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>🚗 Traffic Density</span>
+                        <span class="slider-value" id="traffic-value">0.55</span>
+                    </div>
+                    <input type="range" id="traffic-slider" min="0" max="1" step="0.05" value="0.55">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>💨 Wind Speed</span>
+                        <span class="slider-value" id="wind-value">0.30</span>
+                    </div>
+                    <input type="range" id="wind-slider" min="0" max="1" step="0.05" value="0.30">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>🏭 Industrial Emissions</span>
+                        <span class="slider-value" id="industrial-value">0.25</span>
+                    </div>
+                    <input type="range" id="industrial-slider" min="0" max="1" step="0.05" value="0.25">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>🌡️ Temperature</span>
+                        <span class="slider-value" id="temp-value">28°C</span>
+                    </div>
+                    <input type="range" id="temp-slider" min="10" max="40" step="1" value="28">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>💧 Humidity</span>
+                        <span class="slider-value" id="humidity-value">45%</span>
+                    </div>
+                    <input type="range" id="humidity-slider" min="0.1" max="1" step="0.05" value="0.45">
+                </div>
+
+                <div class="slider-group">
+                    <div class="slider-label">
+                        <span>🌫️ Inversion Strength</span>
+                        <span class="slider-value" id="inversion-value">0.20</span>
+                    </div>
+                    <input type="range" id="inversion-slider" min="0" max="1" step="0.05" value="0.20">
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="weekend-checkbox">
+                    <label for="weekend-checkbox">🌙 Weekend Mode (reduced traffic)</label>
+                </div>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="section">
+                <div class="section-title">▶️ Simulation Control</div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="play-pause-btn">⏸️ Pause</button>
+                    <button class="btn btn-secondary" id="reset-btn">🔄 Reset</button>
+                </div>
+                <div class="checkbox-group" style="margin-top: 12px;">
+                    <input type="checkbox" id="auto-advance-checkbox" checked>
+                    <label for="auto-advance-checkbox">⏰ Auto-advance time</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="surrogate-checkbox">
+                    <label for="surrogate-checkbox">🤖 Use AI Surrogate (faster)</label>
+                </div>
+            </div>
+
+            <!-- Presets -->
+            <div class="section">
+                <div class="section-title">⚡ Quick Presets</div>
+                <div class="btn-group">
+                    <button class="btn btn-secondary" data-preset="clear-day">☀️ Clear Day</button>
+                    <button class="btn btn-secondary" data-preset="smoggy">🌫️ Smoggy</button>
+                    <button class="btn btn-secondary" data-preset="rush-hour">🚦 Rush Hour</button>
+                </div>
+                <div class="btn-group" style="margin-top: 8px;">
+                    <button class="btn btn-secondary" data-preset="industrial">🏭 Industrial</button>
+                    <button class="btn btn-secondary" data-preset="weekend">🌙 Weekend</button>
+                    <button class="btn btn-danger" data-preset="extreme">⚠️ Extreme</button>
+                </div>
+            </div>
+
+            <!-- History Chart -->
+            <div class="chart-container">
+                <div class="chart-title">📈 Concentration History</div>
+                <canvas id="history-chart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let simState = {
+            chem: { no2: 0, no: 0, o3: 0, voc: 0 },
+            params: {
+                traffic_density: 0.55,
+                solar_flux: 1.0,
+                wind_speed: 0.30,
+                temperature_c: 28.0,
+                humidity: 0.45,
+                industrial_emissions: 0.25,
+                inversion_strength: 0.20,
+                weekend_mode: false
+            },
+            time_of_day: 7.2,
+            paused: false,
+            auto_advance: true,
+            history: []
+        };
+
+        let useSurrogate = false;
+        let animationId = null;
+
+        // Canvas setup
+        const canvas = document.getElementById('sky-canvas');
+        const ctx = canvas.getContext('2d');
+        const chartCanvas = document.getElementById('history-chart');
+        const chartCtx = chartCanvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+            canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+            chartCanvas.width = chartCanvas.offsetWidth * window.devicePixelRatio;
+            chartCanvas.height = chartCanvas.offsetHeight * window.devicePixelRatio;
+            chartCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // API functions
+        async function fetchState() {
+            try {
+                const response = await fetch('/api/state');
+                simState = await response.json();
+                updateUI();
+            } catch (error) {
+                console.error('Failed to fetch state:', error);
+            }
+        }
+
+        async function updateServerState(updates) {
+            try {
+                const response = await fetch('/api/state', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+                simState = await response.json();
+                updateUI();
+            } catch (error) {
+                console.error('Failed to update state:', error);
+            }
+        }
+
+        async function stepSimulation(steps = 1) {
+            try {
+                const response = await fetch('/api/step', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ steps, use_surrogate: useSurrogate })
+                });
+                simState = await response.json();
+                updateUI();
+            } catch (error) {
+                console.error('Failed to step simulation:', error);
+            }
+        }
+
+        async function resetSimulation() {
+            try {
+                const response = await fetch('/api/reset', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(simState.params)
+                });
+                simState = await response.json();
+                updateUI();
+            } catch (error) {
+                console.error('Failed to reset:', error);
+            }
+        }
+
+        // UI Update
+        function updateUI() {
+            // Update stats
+            document.getElementById('o3-value').innerHTML = `${simState.chem.o3.toFixed(1)}<span class="stat-unit"> ppb</span>`;
+            document.getElementById('no2-value').innerHTML = `${simState.chem.no2.toFixed(1)}<span class="stat-unit"> ppb</span>`;
+            document.getElementById('no-value').innerHTML = `${simState.chem.no.toFixed(1)}<span class="stat-unit"> ppb</span>`;
+            document.getElementById('voc-value').innerHTML = `${simState.chem.voc.toFixed(1)}<span class="stat-unit"> ppb</span>`;
+
+            // Update time
+            const hours = Math.floor(simState.time_of_day);
+            const minutes = Math.floor((simState.time_of_day - hours) * 60);
+            document.getElementById('time-display').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+
+            // Update smog index
+            const smogIndex = Math.min(100, (simState.chem.o3 / 120) * 100);
+            document.getElementById('smog-indicator').style.left = `${smogIndex}%`;
+            
+            let smogText = 'Good';
+            if (smogIndex > 75) smogText = 'Hazardous';
+            else if (smogIndex > 50) smogText = 'Unhealthy';
+            else if (smogIndex > 25) smogText = 'Moderate';
+            document.getElementById('smog-text').textContent = smogText;
+
+            // Update sliders
+            document.getElementById('solar-slider').value = simState.params.solar_flux;
+            document.getElementById('solar-value').textContent = simState.params.solar_flux.toFixed(2);
+            document.getElementById('traffic-slider').value = simState.params.traffic_density;
+            document.getElementById('traffic-value').textContent = simState.params.traffic_density.toFixed(2);
+            document.getElementById('wind-slider').value = simState.params.wind_speed;
+            document.getElementById('wind-value').textContent = simState.params.wind_speed.toFixed(2);
+            document.getElementById('industrial-slider').value = simState.params.industrial_emissions;
+            document.getElementById('industrial-value').textContent = simState.params.industrial_emissions.toFixed(2);
+            document.getElementById('temp-slider').value = simState.params.temperature_c;
+            document.getElementById('temp-value').textContent = `${simState.params.temperature_c.toFixed(0)}°C`;
+            document.getElementById('humidity-slider').value = simState.params.humidity;
+            document.getElementById('humidity-value').textContent = `${(simState.params.humidity * 100).toFixed(0)}%`;
+            document.getElementById('inversion-slider').value = simState.params.inversion_strength;
+            document.getElementById('inversion-value').textContent = simState.params.inversion_strength.toFixed(2);
+            document.getElementById('weekend-checkbox').checked = simState.params.weekend_mode;
+            document.getElementById('auto-advance-checkbox').checked = simState.auto_advance;
+            document.getElementById('play-pause-btn').textContent = simState.paused ? '▶️ Play' : '⏸️ Pause';
+
+            // Draw visualization
+            drawScene();
+            drawChart();
+        }
+
+        // Scene Drawing
+        function drawScene() {
+            const width = canvas.offsetWidth;
+            const height = canvas.offsetHeight;
+
+            // Calculate visual factors
+            const hour = simState.time_of_day;
+            const solarArc = calculateSolarArc(hour);
+            const dayFactor = solarArc * simState.params.solar_flux;
+            const o3Factor = Math.min(1, simState.chem.o3 / 155);
+            const no2Factor = Math.min(1, simState.chem.no2 / 120);
+            const windFactor = simState.params.wind_speed;
+            const trapFactor = calculateTrappingFactor(simState.params.inversion_strength, simState.params.wind_speed);
+            const humidity = simState.params.humidity;
+
+            // Sky gradient
+            const humidTint = 0.08 * humidity;
+            const ambientBrightness = Math.max(0.06, Math.min(1, 
+                (0.08 + 0.92 * Math.max(0, Math.min(1, dayFactor))) *
+                (1 - 0.42 * o3Factor - 0.20 * no2Factor)
+            ));
+
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, height);
+            skyGradient.addColorStop(0, `rgb(${Math.floor((0.08 + 0.26 * ambientBrightness + 0.16 * o3Factor) * 255)}, ${Math.floor((0.12 + 0.49 * ambientBrightness - 0.12 * o3Factor + humidTint) * 255)}, ${Math.floor((0.18 + 0.54 * ambientBrightness - 0.20 * o3Factor + humidTint) * 255)})`);
+            skyGradient.addColorStop(1, `rgb(${Math.floor((0.15 + 0.35 * ambientBrightness + 0.20 * o3Factor) * 255)}, ${Math.floor((0.20 + 0.55 * ambientBrightness - 0.08 * o3Factor + humidTint) * 255)}, ${Math.floor((0.25 + 0.60 * ambientBrightness - 0.15 * o3Factor + humidTint) * 255)})`);
+
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, width, height);
+
+            // Sun
+            const sunFrac = Math.max(0, Math.min(1, (hour - 6) / 12));
+            const sunAngle = Math.PI * sunFrac;
+            const sunX = width * 0.3 - 340 * Math.cos(sunAngle) + width / 2;
+            const sunY = height * 0.5 - 300 * Math.sin(sunAngle) - 50 + height / 4;
+            const sunScale = 0.82 + 0.30 * simState.params.solar_flux * dayFactor;
+
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 40 * sunScale, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 250, 200, ${0.3 + 0.7 * dayFactor})`;
+            ctx.fill();
+
+            // Smog layer
+            const smogAlpha = Math.min(0.82, (simState.chem.o3 / 135) * (1 - 0.28 * windFactor) * (0.75 + 0.25 * trapFactor));
+            const smogHeight = 165 + simState.chem.o3 * 0.95 + trapFactor * 48;
+            
+            const smogGradient = ctx.createLinearGradient(0, height * 0.4, 0, height * 0.8);
+            smogGradient.addColorStop(0, `rgba(142, 126, 29, 0)`);
+            smogGradient.addColorStop(0.5, `rgba(142, 126, 29, ${smogAlpha * 0.5})`);
+            smogGradient.addColorStop(1, `rgba(142, 126, 29, ${smogAlpha})`);
+
+            ctx.fillStyle = smogGradient;
+            ctx.fillRect(0, height * 0.4, width, height * 0.4);
+
+            // NO2 layer
+            const no2Alpha = Math.min(0.68, (simState.chem.no2 / 100) * (1 - 0.18 * windFactor) * trapFactor);
+            
+            const no2Gradient = ctx.createLinearGradient(0, height * 0.3, 0, height * 0.6);
+            no2Gradient.addColorStop(0, `rgba(131, 53, 16, 0)`);
+            no2Gradient.addColorStop(1, `rgba(131, 53, 16, ${no2Alpha})`);
+
+            ctx.fillStyle = no2Gradient;
+            ctx.fillRect(0, height * 0.3, width, height * 0.3);
+
+            // Ground
+            ctx.fillStyle = '#1a1a2e';
+            ctx.fillRect(0, height * 0.75, width, height * 0.25);
+
+            // Buildings silhouette
+            ctx.fillStyle = '#0f0f1a';
+            const buildings = [
+                { x: 0.1, w: 0.08, h: 0.15 },
+                { x: 0.2, w: 0.1, h: 0.22 },
+                { x: 0.35, w: 0.09, h: 0.18 },
+                { x: 0.5, w: 0.12, h: 0.25 },
+                { x: 0.65, w: 0.1, h: 0.2 },
+                { x: 0.8, w: 0.09, h: 0.16 }
+            ];
+
+            buildings.forEach(b => {
+                const bx = b.x * width;
+                const bh = b.h * height * 0.3;
+                const bw = b.w * width;
+                ctx.fillRect(bx, height * 0.75 - bh, bw, bh);
+            });
+
+            // Cars
+            const trafficNow = calculateTrafficProfile(hour, simState.params.traffic_density, simState.params.weekend_mode);
+            const carCount = Math.floor(trafficNow * 8);
+            
+            for (let i = 0; i < carCount; i++) {
+                const carX = (i * 150 + Date.now() / 50) % (width + 100) - 50;
+                const carY = height * 0.78 + (i % 2) * 15;
+                
+                ctx.fillStyle = i % 2 === 0 ? '#ff4444' : '#4444ff';
+                ctx.fillRect(carX, carY, 40, 12);
+                
+                // Headlights
+                ctx.fillStyle = i % 2 === 0 ? '#ffffaa' : '#aaffaa';
+                ctx.fillRect(i % 2 === 0 ? carX + 35 : carX - 5, carY + 2, 5, 8);
+            }
+        }
+
+        function calculateSolarArc(hour) {
+            if (hour < 6 || hour > 18) return 0;
+            return Math.max(0, Math.sin(Math.PI * (hour - 6) / 12));
+        }
+
+        function calculateTrappingFactor(inversion, wind) {
+            return Math.min(2.1, Math.max(0.55, 1 + 1.2 * inversion - 0.55 * wind));
+        }
+
+        function calculateTrafficProfile(hour, density, weekend) {
+            const gaussianWrap = (h, center, width) => {
+                const raw = Math.abs(h - center);
+                const distance = Math.min(raw, 24 - raw);
+                return Math.exp(-0.5 * Math.pow(distance / width, 2));
+            };
+
+            const morning = gaussianWrap(hour, 8, weekend ? 1.45 : 1.1);
+            const evening = gaussianWrap(hour, 17.5, weekend ? 1.7 : 1.25);
+            const midday = gaussianWrap(hour, 12.8, 2.5);
+            const midnight = gaussianWrap(hour, 0.2, 2.3);
+
+            const weekdayProfile = (0.12 + 0.76 * morning + 0.72 * evening + 0.36 * midday) * (1 - 0.82 * midnight);
+            const weekendProfile = (0.10 + 0.42 * morning + 0.52 * evening + 0.34 * midday) * (1 - 0.78 * midnight);
+            const profile = weekend ? weekendProfile : weekdayProfile;
+
+            return Math.min(1, Math.max(0.05, profile)) * (0.08 + 1.7 * density);
+        }
+
+        // Chart Drawing
+        function drawChart() {
+            const width = chartCanvas.offsetWidth;
+            const height = chartCanvas.offsetHeight;
+            const history = simState.history;
+
+            chartCtx.clearRect(0, 0, width, height);
+
+            if (history.length < 2) return;
+
+            const maxO3 = Math.max(...history.map(h => h.o3), 100);
+            const maxNO2 = Math.max(...history.map(h => h.no2), 50);
+
+            // Grid lines
+            chartCtx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            chartCtx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = (i / 4) * height;
+                chartCtx.beginPath();
+                chartCtx.moveTo(0, y);
+                chartCtx.lineTo(width, y);
+                chartCtx.stroke();
+            }
+
+            // O3 line
+            chartCtx.strokeStyle = '#ffd700';
+            chartCtx.lineWidth = 2;
+            chartCtx.beginPath();
+            history.forEach((point, i) => {
+                const x = (i / (history.length - 1)) * width;
+                const y = height - (point.o3 / maxO3) * height;
+                if (i === 0) chartCtx.moveTo(x, y);
+                else chartCtx.lineTo(x, y);
+            });
+            chartCtx.stroke();
+
+            // NO2 line
+            chartCtx.strokeStyle = '#ff6b6b';
+            chartCtx.lineWidth = 2;
+            chartCtx.beginPath();
+            history.forEach((point, i) => {
+                const x = (i / (history.length - 1)) * width;
+                const y = height - (point.no2 / maxNO2) * height;
+                if (i === 0) chartCtx.moveTo(x, y);
+                else chartCtx.lineTo(x, y);
+            });
+            chartCtx.stroke();
+
+            // Legend
+            chartCtx.fillStyle = '#ffd700';
+            chartCtx.font = '10px sans-serif';
+            chartCtx.fillText('O₃', 5, 12);
+            chartCtx.fillStyle = '#ff6b6b';
+            chartCtx.fillText('NO₂', 25, 12);
+        }
+
+        // Animation loop
+        function animate() {
+            if (!simState.paused) {
+                stepSimulation(2);
+            }
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // Event Listeners
+        document.getElementById('solar-slider').addEventListener('input', (e) => {
+            simState.params.solar_flux = parseFloat(e.target.value);
+            document.getElementById('solar-value').textContent = simState.params.solar_flux.toFixed(2);
+            updateServerState({ params: simState.params });
+        });
+
+        document.getElementById('traffic-slider').addEventListener('input', (e) => {
+            simState.params.traffic_density = parseFloat(e.target.value);
+            document.getElementById('traffic-value').textContent = simState.params.traffic_density.toFixed(2);
+            updateServerState({ params: simState.params });
+        });
+
+        document.getElementById('wind-slider').addEventListener('input', (e) => {
+            simState.params.wind_speed = parseFloat(e.target.value);
+            document.getElementById('wind-value').textContent = simState.params.wind_speed.toFixed(2);
+            updateServerState({ params: simState.params });
+        });
+
+        document.getElementById('industrial-slider').addEventListener('input', (e) => {
+            simState.params.industrial_emissions = parseFloat(e.target.value);
+            document.getElementById('industrial-value').textContent = simState.params.industrial_emissions.toFixed(2);
+            updateServerState({ params: simState.params });
+        });
+
+        document.getElementById('temp-slider').addEventListener('input', (e) => {
+            simState.params.temperature_c = parseFloat(e.target.value);
+            document.getElementById('temp-value').textContent = `${simState.params.temperature_c.toFixed(0)}°C`;
+            updateServerState({ params: simState.params });
+        });
+
+        document.getElementById('humidity-slider').addEventListener('input', (e) => {
+            simState.params.humidity = parseFloat(e.target.value);
+            document.getElementById('humidity-value').textContent = `${(simState.params.humidity * 100).toFixed(0)}%`;
+            updateServerState({ params: simState.params });
+        });
+
+        document.getElementById('inversion-slider').addEventListener('input', (e) => {
+            simState.params.inversion_strength = parseFloat(e.target.value);
+            document.getElementById('inversion-value').textContent = simState.params.inversion_strength.toFixed(2);
+            updateServerState({ params: simState.params });
+        });
+
+        document.getElementById('weekend-checkbox').addEventListener('change', (e) => {
+            simState.params.weekend_mode = e.target.checked;
+            updateServerState({ params: simState.params });
+        });
+
+        document.getElementById('auto-advance-checkbox').addEventListener('change', (e) => {
+            simState.auto_advance = e.target.checked;
+            updateServerState({ auto_advance: simState.auto_advance });
+        });
+
+        document.getElementById('play-pause-btn').addEventListener('click', () => {
+            simState.paused = !simState.paused;
+            updateServerState({ paused: simState.paused });
+            document.getElementById('play-pause-btn').textContent = simState.paused ? '▶️ Play' : '⏸️ Pause';
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            resetSimulation();
+        });
+
+        document.getElementById('surrogate-checkbox').addEventListener('change', (e) => {
+            useSurrogate = e.target.checked;
+        });
+
+        // Preset buttons
+        document.querySelectorAll('[data-preset]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const preset = btn.dataset.preset;
+                const presets = {
+                    'clear-day': { solar_flux: 1.2, wind_speed: 0.6, traffic_density: 0.3, industrial_emissions: 0.1 },
+                    'smoggy': { solar_flux: 1.0, wind_speed: 0.1, traffic_density: 0.7, industrial_emissions: 0.5, inversion_strength: 0.7 },
+                    'rush-hour': { solar_flux: 0.8, wind_speed: 0.2, traffic_density: 0.95, industrial_emissions: 0.3, time_of_day: 8.5 },
+                    'industrial': { solar_flux: 0.9, wind_speed: 0.2, traffic_density: 0.4, industrial_emissions: 0.9, inversion_strength: 0.5 },
+                    'weekend': { solar_flux: 1.0, wind_speed: 0.4, traffic_density: 0.25, industrial_emissions: 0.15, weekend_mode: true },
+                    'extreme': { solar_flux: 1.3, wind_speed: 0.05, traffic_density: 1.0, industrial_emissions: 1.0, inversion_strength: 0.9, temperature_c: 38 }
+                };
+
+                if (presets[preset]) {
+                    Object.assign(simState.params, presets[preset]);
+                    if (presets[preset].time_of_day) {
+                        simState.time_of_day = presets[preset].time_of_day;
+                    }
+                    updateServerState({ params: simState.params, time_of_day: simState.time_of_day, reset: true });
+                }
+            });
+        });
+
+        // Initialize
+        fetchState().then(() => {
+            animate();
+        });
+    </script>
+</body>
+</html>

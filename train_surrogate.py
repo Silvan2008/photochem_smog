@@ -441,19 +441,36 @@ def train_model(cfg: TrainConfig) -> SmogSurrogate:
 
 
 def export_model(model: SmogSurrogate) -> None:
+    """Save model as PyTorch checkpoint for Python backend."""
     model.eval()
-    dummy = torch.zeros(1, INPUT_DIM)
-    torch.onnx.export(
-        model,
-        dummy,
-        "smog_surrogate.onnx",
-        input_names=["input"],
-        output_names=["output"],
-        dynamic_axes={"input": {0: "batch"}, "output": {0: "batch"}},
-        opset_version=17,
-        dynamo=False,
-    )
-    print("Saved: smog_surrogate.onnx")
+    checkpoint = {
+        "model_state": model.state_dict(),
+        "x_mean": model.x_mean,
+        "x_std": model.x_std,
+        "y_mean": model.y_mean,
+        "y_std": model.y_std,
+        "input_dim": INPUT_DIM,
+        "state_dim": STATE_DIM,
+    }
+    torch.save(checkpoint, "smog_surrogate.pt")
+    print("Saved: smog_surrogate.pt")
+
+    # Also export to ONNX for compatibility
+    try:
+        dummy = torch.zeros(1, INPUT_DIM)
+        torch.onnx.export(
+            model,
+            dummy,
+            "smog_surrogate.onnx",
+            input_names=["input"],
+            output_names=["output"],
+            dynamic_axes={"input": {0: "batch"}, "output": {0: "batch"}},
+            opset_version=17,
+            dynamo=False,
+        )
+        print("Also saved: smog_surrogate.onnx")
+    except Exception as e:
+        print(f"Note: Could not export ONNX: {e}")
 
 
 def main() -> None:

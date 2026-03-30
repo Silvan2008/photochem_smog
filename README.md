@@ -2,7 +2,7 @@
 
 # Photochemical Smog Simulator
 
-An interactive real-time simulation of **photochemical smog formation over a stylized urban environment**, built in **Rust** for the **“Chem is Life”** chemistry show — a collaboration between **AI-Lab** and **ChemiClub**.
+An interactive real-time simulation of **photochemical smog formation over a stylized urban environment**, built with **Python (Flask)** backend and **HTML5/Canvas** frontend for the **"Chem is Life"** chemistry show — a collaboration between **AI-Lab** and **ChemiClub**.
 
 This project demonstrates how **real atmospheric chemistry** and **machine learning surrogates** can be combined to create a fast, educational, visually engaging simulation.
 
@@ -32,9 +32,9 @@ The project has two chemistry solvers:
 A real chemistry model is integrated numerically using a **fourth-order Runge–Kutta (RK4)** method.
 
 ### 2. Neural Network Surrogate
-A neural network is trained on many ODE trajectories and exported as an **ONNX** model.
+A neural network is trained on many ODE trajectories and saved as a **PyTorch checkpoint**.
 
-At runtime, the Rust application loads the ONNX model and uses it as a **fast surrogate solver**, replacing repeated expensive chemistry integration steps with neural-network inference.
+At runtime, the Python application loads the model and uses it as a **fast surrogate solver**, replacing repeated expensive chemistry integration steps with neural-network inference.
 
 This reflects a real scientific workflow used in computational atmospheric science:
 **train a neural network to emulate a physical solver so the system stays interactive at scale**.
@@ -59,7 +59,7 @@ and instantly see:
 - smog haze increase or clear
 - ozone concentration rise
 - NO2 coloration change
-- the “smog index” worsen or improve
+- the "smog index" worsen or improve
 
 This makes the connection between **everyday urban activity**, **sunlight-driven chemistry**, and **breathable air quality** immediate and visual.
 
@@ -68,30 +68,27 @@ This makes the connection between **everyday urban activity**, **sunlight-driven
 # Project Structure
 
 ```text
-Cargo.toml
-train_surrogate.py
-src/
-  chemistry.rs
-  main.rs
-  surrogate.rs
+app.py                    # Flask backend server
+train_surrogate.py        # Neural network training script
+requirements.txt          # Python dependencies
+static/
+  index.html              # HTML5 frontend with Canvas visualization
+smog_surrogate.pt         # Trained PyTorch surrogate model (generated)
 ```
 
 ### File roles
 
 - `train_surrogate.py`  
-  Trains the neural surrogate and exports `smog_surrogate.onnx`
+  Trains the neural surrogate and exports `smog_surrogate.pt`
 
-- `src/chemistry.rs`  
-  Atmospheric chemistry model, emissions, environmental forcing, and RK4 stepping
+- `app.py`  
+  Flask backend with chemistry model, RK4 solver, surrogate inference, and REST API
 
-- `src/surrogate.rs`  
-  ONNX Runtime integration and surrogate inference wrapper
+- `static/index.html`  
+  Interactive HTML5 frontend with Canvas-based visualization and control panel
 
-- `src/main.rs`  
-  Bevy app, GUI, controls, plots, rendering, and simulation loop
-
-- `Cargo.toml`  
-  Rust dependencies and project metadata
+- `requirements.txt`  
+  Python dependencies
 
 ---
 
@@ -101,479 +98,207 @@ You need:
 
 - **Python 3.10+** recommended
 - **pip**
-- **Rust**
-- **Cargo**
 - Internet access for first-time dependency installation
-
-Recommended:
-- Windows PowerShell or Command Prompt
-- Rust stable toolchain
 
 ---
 
-# 1. Install Python
+# Quick Start
 
-## Check whether Python is already installed
-
-Open **Command Prompt** or **PowerShell** and run:
+## 1. Install Python Dependencies
 
 ```bash
-python --version
+pip install -r requirements.txt
 ```
 
-If that does not work, try:
+## 2. Train the Surrogate Model (Optional but Recommended)
+
+The neural surrogate speeds up simulation significantly.
 
 ```bash
-py --version
+python train_surrogate.py
 ```
 
-If neither works, install Python.
+This creates `smog_surrogate.pt` in the project directory.
 
-## Install Python on Windows
+### Faster test training
 
-1. Go to the official Python website
-2. Download Python 3.10 or newer
-3. During installation, enable **Add Python to PATH**
-4. Complete installation
+For a quick smoke test with reduced training:
 
-Then confirm:
+```bash
+SMOG_TRAIN_SAMPLES=3000 SMOG_EPOCHS=3 python train_surrogate.py
+```
+
+## 3. Run the Application
+
+```bash
+python app.py
+```
+
+Then open your browser to: **http://localhost:5000**
+
+---
+
+# Full Setup Instructions
+
+## Step 1: Check Python Installation
 
 ```bash
 python --version
 pip --version
 ```
 
-If `python` does not work but `py` does, use `py` in the commands below.
+If Python is not installed, download from [python.org](https://www.python.org/).
 
----
-
-# 2. Install Rust
-
-Check whether Rust is already installed:
-
-```bash
-rustc --version
-cargo --version
-```
-
-If not installed:
-
-1. Go to the official Rust website
-2. Install Rust using `rustup`
-3. Restart the terminal after installation
-
-Then verify again:
-
-```bash
-rustc --version
-cargo --version
-```
-
----
-
-# 3. Download or Clone the Project
-
-If you downloaded a ZIP:
-1. Extract it
-2. Open a terminal in the extracted project folder
-
-You should be inside the folder containing:
-
-- `Cargo.toml`
-- `train_surrogate.py`
-- `src/`
-
-Example:
-
-```bash
-cd path\to\photochem_smog
-```
-
----
-
-# 4. Create a Python Virtual Environment
-
-A virtual environment keeps Python packages for this project isolated from your system Python.
-
-## On Windows
-
-Create the virtual environment:
+## Step 2: Create Virtual Environment (Recommended)
 
 ```bash
 python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 ```
 
-If your system uses `py`:
+## Step 3: Install Dependencies
 
 ```bash
-py -m venv .venv
+pip install -r requirements.txt
 ```
 
-This creates a local folder named `.venv`.
-
----
-
-# 5. Activate the Virtual Environment
-
-## PowerShell
-
-```bash
-.venv\Scripts\Activate.ps1
-```
-
-## Command Prompt
-
-```bash
-.venv\Scripts\activate.bat
-```
-
-After activation, you should usually see `(.venv)` at the beginning of your terminal line.
-
-Example:
-
-```text
-(.venv) C:\Users\YourName\photochem_smog>
-```
-
----
-
-# 6. Upgrade pip
-
-Once the virtual environment is active:
-
-```bash
-python -m pip install --upgrade pip
-```
-
----
-
-# 7. Install Python Packages
-
-Install the packages used by the training script:
-
-```bash
-pip install numpy torch onnx
-```
-
-You can verify package installation with:
-
-```bash
-pip list
-```
-
----
-
-# 8. Train the Surrogate Model
-
-The Rust app expects an ONNX model file generated by the Python training script.
-
-Run:
+## Step 4: Train Surrogate Model
 
 ```bash
 python train_surrogate.py
 ```
 
-This will train the neural surrogate and export:
-
-```text
-smog_surrogate.onnx
-```
-
-in the project directory.
-
-## Faster test training
-
-For a quick smoke test, you can reduce the training workload:
+## Step 5: Run the App
 
 ```bash
-set SMOG_TRAIN_SAMPLES=3000
-set SMOG_EPOCHS=3
-python train_surrogate.py
+python app.py
 ```
 
-If you are using PowerShell:
-
-```bash
-$env:SMOG_TRAIN_SAMPLES="3000"
-$env:SMOG_EPOCHS="3"
-python train_surrogate.py
-```
-
----
-
-# 9. Build and Run the Rust Application
-
-After the ONNX model has been created:
-
-```bash
-cargo run --release
-```
-
-This compiles the simulator in release mode and launches the app.
-
----
-
-# Full Quickstart
-
-If everything is installed already, the full sequence is:
-
-```bash
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install numpy torch onnx
-python train_surrogate.py
-cargo run --release
-```
-
-If `python` does not work on your machine, replace it with `py`.
+Open http://localhost:5000 in your browser.
 
 ---
 
 # Controls in the App
 
-The right-hand control panel contains simulation controls for:
+The right-hand control panel contains:
 
-- traffic density
-- solar flux
-- wind speed
-- industrial emissions
-- temperature
-- humidity
-- inversion strength
-- weekend mode
-- solver mode / surrogate usage
-- presets and interventions
+- **Solar Flux** – sunlight intensity driving photochemistry
+- **Traffic Density** – vehicle emissions source
+- **Wind Speed** – pollutant dispersion
+- **Industrial Emissions** – factory pollution
+- **Temperature** – affects reaction rates
+- **Humidity** – influences radical chemistry
+- **Inversion Strength** – atmospheric trapping layer
+- **Weekend Mode** – reduced traffic profile
 
-The right-hand panel supports **vertical scrolling**, so if the controls do not all fit on screen, scroll inside the panel.
+Plus playback controls:
+- Play/Pause simulation
+- Reset to initial conditions
+- Auto-advance time toggle
+- AI Surrogate toggle (faster inference)
+
+And quick presets:
+- Clear Day
+- Smoggy
+- Rush Hour
+- Industrial
+- Weekend
+- Extreme
 
 ---
 
 # How the Simulation Works
 
-At each update step, the app evolves atmospheric state variables such as:
+At each update step, the app evolves atmospheric state variables:
 
-- `NO2`
-- `NO`
-- `O3`
-- `VOC`
+- `NO2` (nitrogen dioxide)
+- `NO` (nitric oxide)
+- `O3` (ozone)
+- `VOC` (volatile organic compounds)
 
 using environmental and emission drivers like:
 
-- sunlight
-- traffic profile
+- sunlight (solar arc)
+- traffic profile (time-dependent)
 - industrial emissions
 - wind-driven ventilation
 - inversion trapping
 - humidity and temperature effects
 
-The system can be advanced in one of two ways:
+The system can be advanced in two ways:
 
-## RK4 reference mode
-Uses the explicit chemistry equations directly.
+## RK4 Reference Mode
+Uses the explicit chemistry equations with fourth-order Runge-Kutta integration.
 
-## ONNX surrogate mode
+## Neural Surrogate Mode
 Uses the trained neural network to approximate the next chemistry state.
 
 This makes the simulation fast enough for interactive public demonstration.
 
 ---
 
+# API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/` | Serve the HTML frontend |
+| GET | `/api/state` | Get current simulation state |
+| POST | `/api/state` | Update simulation parameters |
+| POST | `/api/step` | Advance simulation by N steps |
+| POST | `/api/reset` | Reset simulation to initial state |
+| GET | `/api/surrogate/status` | Check if surrogate is loaded |
+| POST | `/api/surrogate/load` | Load surrogate model |
+
+---
+
 # Common Problems and Fixes
 
-## 1. `python` is not recognized
+## 1. `pip` is not recognized
 
 Try:
-
 ```bash
-py --version
+python -m pip install -r requirements.txt
 ```
 
-If that works, use `py` instead of `python`.
+## 2. Port 5000 already in use
 
-If neither works, reinstall Python and make sure **Add Python to PATH** is enabled.
-
----
-
-## 2. `pip` is not recognized
-
-Try:
-
+Set a different port:
 ```bash
-python -m pip --version
+PORT=8080 python app.py
 ```
 
-or
+## 3. `smog_surrogate.pt` not found
 
-```bash
-py -m pip --version
-```
-
-Then install packages using:
-
-```bash
-python -m pip install numpy torch onnx
-```
-
----
-
-## 3. PowerShell blocks virtual environment activation
-
-If PowerShell refuses to activate the venv, run PowerShell as a normal user and use:
-
-```bash
-Set-ExecutionPolicy -Scope Process Bypass
-```
-
-Then activate again:
-
-```bash
-.venv\Scripts\Activate.ps1
-```
-
----
-
-## 4. `smog_surrogate.onnx` not found
-
-You must run:
-
+Run the training script:
 ```bash
 python train_surrogate.py
 ```
 
-before:
+The app will still work without the surrogate, using RK4 only.
 
+## 4. Training is too slow
+
+Use smaller training settings:
 ```bash
-cargo run --release
-```
-
-Make sure the ONNX file is created in the project root.
-
----
-
-## 5. Rust build errors
-
-First check your Rust version:
-
-```bash
-rustc --version
-cargo --version
-```
-
-Then update Rust:
-
-```bash
-rustup update
-```
-
-After that, retry:
-
-```bash
-cargo run --release
-```
-
----
-
-## 6. Bevy query conflict / `B0001`
-
-If you see an ECS query panic mentioning `Sprite` conflicts in `sync_visuals`, use the patched version of `main.rs` where the conflicting queries are wrapped in a `ParamSet`.
-
----
-
-## 7. Training is too slow
-
-Use smaller temporary training settings:
-
-### Command Prompt
-```bash
-set SMOG_TRAIN_SAMPLES=3000
-set SMOG_EPOCHS=3
-python train_surrogate.py
-```
-
-### PowerShell
-```bash
-$env:SMOG_TRAIN_SAMPLES="3000"
-$env:SMOG_EPOCHS="3"
-python train_surrogate.py
-```
-
-Then later run the full training for better surrogate quality.
-
----
-
-# Recommended Development Workflow
-
-For normal use:
-
-1. Activate virtual environment
-2. Retrain surrogate if the chemistry inputs changed
-3. Run the Rust app
-
-Example:
-
-```bash
-.venv\Scripts\Activate.ps1
-python train_surrogate.py
-cargo run --release
-```
-
-If you modify:
-- chemistry variables
-- surrogate input size
-- surrogate output mapping
-- environmental parameters used by the neural model
-
-you must retrain the ONNX model again.
-
----
-
-# Dependencies
-
-## Rust
-- `bevy`
-- `bevy_egui`
-- `ort`
-
-## Python
-- `numpy`
-- `torch`
-- `onnx`
-
----
-
-# Example `Cargo.toml`
-
-```toml
-[package]
-name    = "photochem_smog"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-bevy      = "0.15"
-bevy_egui = "0.31"
-ort       = { version = "2.0.0-rc.12", features = ["ndarray"] }
-
-[profile.dev]
-opt-level = 1
+SMOG_TRAIN_SAMPLES=3000 SMOG_EPOCHS=3 python train_surrogate.py
 ```
 
 ---
 
 # Educational Summary
 
-This simulator is designed to communicate three ideas clearly:
+This simulator communicates three ideas:
 
-1. **Smog is chemistry, not just “dirty air”**
+1. **Smog is chemistry, not just "dirty air"**
 2. **Sunlight, emissions, and weather interact strongly**
-3. **AI can accelerate scientific simulation without replacing the physical model behind it**
+3. **AI can accelerate scientific simulation without replacing the physical model**
 
 That combination makes it a strong fit for a public-facing chemistry demonstration.
 
 ---
 
 # License / Use
+
 ```text
 Copyright (c) AI-Lab and ChemiClub
 For educational and demonstration use.
@@ -583,7 +308,7 @@ For educational and demonstration use.
 
 # Credits
 
-Created for the **“Chem is Life”** chemistry show.
+Created for the **"Chem is Life"** chemistry show.
 
 A collaboration between:
 
@@ -594,9 +319,11 @@ A collaboration between:
 
 # One-Command Reminder
 
-After installation, the project is run as:
+After installing dependencies:
 
 ```bash
-python train_surrogate.py
-cargo run --release
+python train_surrogate.py  # Optional: train AI surrogate
+python app.py              # Run the web application
 ```
+
+Then open http://localhost:5000 in your browser.
